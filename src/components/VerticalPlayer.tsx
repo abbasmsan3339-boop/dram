@@ -89,7 +89,7 @@ export function VerticalPlayer({
   const effectiveDuration = useRealVideo && videoDuration > 0 ? videoDuration : episode.durationSec;
 
   const [isPlaying, setIsPlaying] = useState(!isEpisodeBlocked);
-  const [isMuted, setIsMuted] = useState(true);
+  const [isMuted, setIsMuted] = useState(false);
   const [playbackRate, setPlaybackRate] = useState<number>(1);
   const [currentTime, setCurrentTime] = useState<number>(
     initialTimeSec < episode.durationSec - 1 ? initialTimeSec : 0
@@ -136,11 +136,16 @@ export function VerticalPlayer({
     const vid = videoRef.current;
     if (!vid || !useRealVideo) return;
     vid.muted = isMuted;
+    vid.volume = isMuted ? 0 : 1;
+  
     vid.playbackRate = playbackRate;
     if (isPlaying) {
-      void vid.play().catch(() => {
-        // Autoplay might pause if unmuted without direct gesture
+            void vid.play().catch(() => {
+        vid.muted = true;
+        setIsMuted(true);
+        void vid.play().catch(() => {});
       });
+
     } else {
       vid.pause();
     }
