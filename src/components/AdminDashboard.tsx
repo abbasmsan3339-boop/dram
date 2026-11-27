@@ -8,6 +8,7 @@ import {
   Play,
   Plus,
   Trash2,
+  Upload,
   Unlock,
 } from 'lucide-react';
 import { FormEvent, useEffect, useState } from 'react';
@@ -71,7 +72,8 @@ export function AdminDashboard({
   const [seriesSaving, setSeriesSaving] = useState(false);
   const [seriesFeedback, setSeriesFeedback] = useState<string | null>(null);
   const [seriesError, setSeriesError] = useState<string | null>(null);
-
+const [posterUploading, setPosterUploading] = useState(false);
+  
   // Add / Edit Episode Form State
   const [editingEpisodeId, setEditingEpisodeId] = useState<string | null>(null);
   const [epNumber, setEpNumber] = useState('1');
@@ -126,7 +128,48 @@ export function AdminDashboard({
       setSeeding(false);
     }
   };
+    const handlePosterFileChange = async (file: File | undefined) => {
+    if (!file) return;
+    setSeriesError(null);
 
+    if (!file.type.startsWith('image/')) {
+      setSeriesError('يرجى اختيار ملف صورة صالح من المعرض.');
+      return;
+    }
+
+    setPosterUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append('image', file);
+
+      const res = await fetch('https://api.imgbb.com/1/upload?key=Bc85aff165d25083824b84db56cf1315', {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!res.ok) {
+        throw new Error('upload_failed');
+      }
+
+      const data = (await res.json()) as {
+        data?: { url?: string; display_url?: string };
+      };
+      const uploadedUrl = data.data?.display_url || data.data?.url;
+      if (!uploadedUrl) {
+        throw new Error('missing_url');
+      }
+
+      setNewPosterUrl(uploadedUrl);
+      setSeriesFeedback('تم رفع صورة البوستر وتجهيز رابطها العام.');
+      window.setTimeout(() => setSeriesFeedback(null), 3000);
+    } catch {
+      setSeriesError('تعذر رفع الصورة، تأكد من مفتاح ImgBB أو الاتصال.');
+    } finally {
+      setPosterUploading(false);
+    }
+  };
+
+  
   const handleCreateSeries = async (e: FormEvent) => {
     e.preventDefault();
     setSeriesError(null);
@@ -408,9 +451,27 @@ export function AdminDashboard({
               </div>
 
               <div>
-                <label htmlFor="series-poster" className="block text-xs font-medium text-zinc-300 mb-1.5">
-                  رابط البوستر (أو اختر غلافاً طولياً)
-                </label>
+                              
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <label htmlFor="series-poster" className="block text-xs font-medium text-zinc-300">
+                    رابط البوستر (أو اختر من المعرض / غلاف طولي)
+                  </label>
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-zinc-200 transition-colors hover:bg-white/10">
+                    <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{posterUploading ? 'جاري الرفع...' : 'اختيار من المعرض'}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      disabled={posterUploading}
+                      onChange={(e) => {
+                        void handlePosterFileChange(e.target.files?.[0]);
+                        e.currentTarget.value = '';
+                      }}
+                      className="sr-only"
+                    />
+                  </label>
+                </div>
+
                 <input
                   id="series-poster"
                   type="text"
@@ -420,6 +481,34 @@ export function AdminDashboard({
                   dir="ltr"
                   className="h-10 w-full rounded-xl border border-white/10 bg-zinc-900 px-3 text-xs text-white placeholder:text-zinc-500 focus:border-rose-500 focus:outline-none"
                 />
+
+                <div className="mt-2.5 grid grid-cols-6 gap-2">
+                  {POSTER_PRESETS.map((preset) => {
+                    const active = newPosterUrl === preset.url;
+                    return (
+                      <button
+                        key={preset.url}
+                        type="button"
+                        onClick={() => setNewPosterUrl(preset.url)}
+                        title={preset.label}
+                        className={`relative aspect-[3/4] overflow-hidden rounded-lg border transition-all ${
+                          active
+                            ? 'border-rose-500 ring-2 ring-rose-500/40'
+                            : 'border-white/10 opacity-70 hover:opacity-100'
+                        }`}
+                      >
+                        <PosterImage
+                          src={preset.url}
+                          alt={preset.label}
+                          title={preset.label}
+                          className="h-full w-full object-cover"
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
                 <div className="mt-2.5 grid grid-cols-6 gap-2">
                   {POSTER_PRESETS.map((preset) => {
                     const active = newPosterUrl === preset.url;
