@@ -36,7 +36,7 @@ interface AdminDashboardProps {
 }
 
 const POSTER_PRESETS = [
-  { label: 'تشويق  ليلي', url: '/src/assets/images/poster_heir_shadow_1795779165710.jpg' },
+  { label: 'تشويق ليلي', url: '/src/assets/images/poster_heir_shadow_1795779165710.jpg' },
   { label: 'رومانسي عصري', url: '/src/assets/images/poster_year_contract_1795779166394.jpg' },
   { label: 'غموض وقطار', url: '/src/assets/images/poster_last_train_1795779167208.jpg' },
   { label: 'دراما شركات', url: '/src/assets/images/poster_fortieth_floor_1795779167591.jpg' },
@@ -72,8 +72,8 @@ export function AdminDashboard({
   const [seriesSaving, setSeriesSaving] = useState(false);
   const [seriesFeedback, setSeriesFeedback] = useState<string | null>(null);
   const [seriesError, setSeriesError] = useState<string | null>(null);
-const [posterUploading, setPosterUploading] = useState(false);
-  
+  const [posterUploading, setPosterUploading] = useState(false);
+
   // Add / Edit Episode Form State
   const [editingEpisodeId, setEditingEpisodeId] = useState<string | null>(null);
   const [epNumber, setEpNumber] = useState('1');
@@ -128,7 +128,8 @@ const [posterUploading, setPosterUploading] = useState(false);
       setSeeding(false);
     }
   };
-    const handlePosterFileChange = async (file: File | undefined) => {
+
+  const handlePosterFileChange = async (file: File | undefined) => {
     if (!file) return;
     setSeriesError(null);
 
@@ -169,7 +170,6 @@ const [posterUploading, setPosterUploading] = useState(false);
     }
   };
 
-  
   const handleCreateSeries = async (e: FormEvent) => {
     e.preventDefault();
     setSeriesError(null);
@@ -451,7 +451,6 @@ const [posterUploading, setPosterUploading] = useState(false);
               </div>
 
               <div>
-                              
                 <div className="mb-1.5 flex items-center justify-between gap-2">
                   <label htmlFor="series-poster" className="block text-xs font-medium text-zinc-300">
                     رابط البوستر (أو اختر من المعرض / غلاف طولي)
@@ -481,33 +480,6 @@ const [posterUploading, setPosterUploading] = useState(false);
                   dir="ltr"
                   className="h-10 w-full rounded-xl border border-white/10 bg-zinc-900 px-3 text-xs text-white placeholder:text-zinc-500 focus:border-rose-500 focus:outline-none"
                 />
-
-                <div className="mt-2.5 grid grid-cols-6 gap-2">
-                  {POSTER_PRESETS.map((preset) => {
-                    const active = newPosterUrl === preset.url;
-                    return (
-                      <button
-                        key={preset.url}
-                        type="button"
-                        onClick={() => setNewPosterUrl(preset.url)}
-                        title={preset.label}
-                        className={`relative aspect-[3/4] overflow-hidden rounded-lg border transition-all ${
-                          active
-                            ? 'border-rose-500 ring-2 ring-rose-500/40'
-                            : 'border-white/10 opacity-70 hover:opacity-100'
-                        }`}
-                      >
-                        <PosterImage
-                          src={preset.url}
-                          alt={preset.label}
-                          title={preset.label}
-                          className="h-full w-full object-cover"
-                        />
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
 
                 <div className="mt-2.5 grid grid-cols-6 gap-2">
                   {POSTER_PRESETS.map((preset) => {
