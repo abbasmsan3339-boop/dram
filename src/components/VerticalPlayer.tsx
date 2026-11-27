@@ -131,21 +131,23 @@ export function VerticalPlayer({
     lastReportedSecRef.current = -1;
   }, [episode.id, episode.durationSec, episode.videoUrl, initialTimeSec, isEpisodeBlocked]);
 
-  // Sync HTML5 <video> element playback state when active
+  // Sync HTML5 <video> element playback and audio state when active
   useEffect(() => {
     const vid = videoRef.current;
     if (!vid || !useRealVideo) return;
+
     vid.muted = isMuted;
     vid.volume = isMuted ? 0 : 1;
-  
     vid.playbackRate = playbackRate;
+
     if (isPlaying) {
-            void vid.play().catch(() => {
+      void vid.play().catch(() => {
+        // Browser blocked unmuted autoplay without user gesture; fallback to muted autoplay
         vid.muted = true;
+        vid.volume = 0;
         setIsMuted(true);
         void vid.play().catch(() => {});
       });
-
     } else {
       vid.pause();
     }
@@ -168,54 +170,62 @@ export function VerticalPlayer({
     image.src = series.posterUrl;
   }, [series.posterUrl]);
 
+  const ensureAudioContext = useCallback(() => {
+    if (useRealVideo) return null;
+    if (!audioCtxRef.current) {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return null;
+      const ctx = new AudioCtx();
+      const masterGain = ctx.createGain();
+      masterGain.gain.value = 0;
+      masterGain.connect(ctx.destination);
+
+      const freqs = [110, 164.81, 220];
+      freqs.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        osc.type = idx === 0 ? 'sine' : 'triangle';
+        osc.frequency.value = freq;
+        filter.type = 'lowpass';
+        filter.frequency.value = 420;
+        const oscGain = ctx.createGain();
+        oscGain.gain.value = idx === 0 ? 0.08 : 0.03;
+        osc.connect(filter);
+        filter.connect(oscGain);
+        oscGain.connect(masterGain);
+        osc.start();
+      });
+
+      audioCtxRef.current = ctx;
+      gainNodeRef.current = masterGain;
+    }
+    return audioCtxRef.current;
+  }, [useRealVideo]);
+
   // Optional ambient Web Audio score (only when using synthesized canvas reel)
   useEffect(() => {
     if (useRealVideo || isMuted || !isPlaying) {
       if (gainNodeRef.current && audioCtxRef.current) {
-        gainNodeRef.current.gain.setTargetAtTime(0, audioCtxRef.current.currentTime, 0.15);
+        gainNodeRef.current.gain.setTargetAtTime(0, audioCtxRef.current.currentTime, 0.1);
       }
       return;
     }
 
     try {
-      if (!audioCtxRef.current) {
-        const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-        if (!AudioCtx) return;
-        const ctx = new AudioCtx();
-        const masterGain = ctx.createGain();
-        masterGain.gain.value = 0;
-        masterGain.connect(ctx.destination);
-
-        const freqs = [110, 164.81, 220];
-        freqs.forEach((freq, idx) => {
-          const osc = ctx.createOscillator();
-          const filter = ctx.createBiquadFilter();
-          osc.type = idx === 0 ? 'sine' : 'triangle';
-          osc.frequency.value = freq;
-          filter.type = 'lowpass';
-          filter.frequency.value = 420;
-          const oscGain = ctx.createGain();
-          oscGain.gain.value = idx === 0 ? 0.08 : 0.03;
-          osc.connect(filter);
-          filter.connect(oscGain);
-          oscGain.connect(masterGain);
-          osc.start();
-        });
-
-        audioCtxRef.current = ctx;
-        gainNodeRef.current = masterGain;
-      }
-
-      if (audioCtxRef.current.state === 'suspended') {
-        void audioCtxRef.current.resume();
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+      if (ctx.state === 'suspended') {
+        void ctx.resume();
       }
       if (gainNodeRef.current) {
-        gainNodeRef.current.gain.setTargetAtTime(0.35, audioCtxRef.current.currentTime, 0.25);
+        gainNodeRef.current.gain.setTargetAtTime(0.35, ctx.currentTime, 0.15);
       }
     } catch {
       // Audio playback blocked or unavailable in browser environment
     }
-  }, [isMuted, isPlaying, useRealVideo]);
+  }, [ensureAudioContext, isMuted, isPlaying, useRealVideo]);
 
   useEffect(() => {
     return () => {
@@ -230,12 +240,12 @@ export function VerticalPlayer({
   const particles = useMemo<Particle[]>(() => {
     const count = episode.atmosphere === 'rain' ? 70 : 32;
     return Array.from({ length: count }, (_, i) => ({
-      x: ((i * 73) % 540),
-      y: ((i * 137) % 960),
+      x: (i * 73) % 540,
+      y: (i * 137) % 960,
       vx: episode.atmosphere === 'rain' ? -1.4 : ((i % 5) - 2) * 0.25,
       vy: episode.atmosphere === 'rain' ? 9 + (i % 5) * 1.8 : 0.4 + (i % 4) * 0.25,
       size: episode.atmosphere === 'rain' ? 1.5 : 2 + (i % 4) * 1.6,
-      alpha: 0.14 + ((i % 7) * 0.05),
+      alpha: 0.14 + (i % 7) * 0.05,
     }));
   }, [episode.atmosphere]);
 
@@ -281,11 +291,9 @@ export function VerticalPlayer({
       const t = currentTimeRef.current;
       const progress = Math.min(1, t / Math.max(1, episode.durationSec));
 
-      // Clear background
       ctx.fillStyle = episode.tintHex || '#09090B';
       ctx.fillRect(0, 0, w, h);
 
-      // Multi-shot cinema camera choreography based on current scene beat
       const beatIndex = Math.floor(progress * 4);
       const beatLocal = (progress * 4) % 1;
 
@@ -341,7 +349,6 @@ export function VerticalPlayer({
         ctx.fillRect(0, 0, w, h);
       }
 
-      // Subtle atmospheric lighting pass
       const atmosGrad = ctx.createRadialGradient(
         w * (0.35 + Math.sin(t * 0.4) * 0.15),
         h * 0.3,
@@ -366,7 +373,6 @@ export function VerticalPlayer({
       ctx.fillStyle = atmosGrad;
       ctx.fillRect(0, 0, w, h);
 
-      // Update & draw atmosphere particles
       ctx.save();
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
@@ -393,7 +399,6 @@ export function VerticalPlayer({
       }
       ctx.restore();
 
-      // Cinematic top and bottom legibility scrims
       const topScrim = ctx.createLinearGradient(0, 0, 0, 170);
       topScrim.addColorStop(0, 'rgba(0, 0, 0, 0.72)');
       topScrim.addColorStop(1, 'rgba(0, 0, 0, 0)');
@@ -407,7 +412,6 @@ export function VerticalPlayer({
       ctx.fillStyle = bottomScrim;
       ctx.fillRect(0, h - 320, w, 320);
 
-      // Subtle shot-cut flash transition between scene beats
       const flashDist = Math.min(beatLocal, 1 - beatLocal);
       if (flashDist < 0.035 && progress > 0.02 && progress < 0.98) {
         const flashAlpha = (1 - flashDist / 0.035) * 0.25;
@@ -448,11 +452,39 @@ export function VerticalPlayer({
           videoRef.current.currentTime = 0;
         }
       }
+      if (next && !useRealVideo && !isMuted) {
+        const ctx = ensureAudioContext();
+        if (ctx && ctx.state === 'suspended') {
+          void ctx.resume();
+        }
+      }
       setTapFeedback(next ? 'play' : 'pause');
       window.setTimeout(() => setTapFeedback(null), 550);
       return next;
     });
-  }, [effectiveDuration, isEpisodeBlocked, useRealVideo]);
+  }, [effectiveDuration, ensureAudioContext, isEpisodeBlocked, isMuted, useRealVideo]);
+
+  const handleToggleMute = useCallback(() => {
+    setIsMuted((prevMuted) => {
+      const nextMuted = !prevMuted;
+      if (!nextMuted) {
+        if (!useRealVideo) {
+          const ctx = ensureAudioContext();
+          if (ctx && ctx.state === 'suspended') {
+            void ctx.resume();
+          }
+        } else if (videoRef.current) {
+          videoRef.current.muted = false;
+          videoRef.current.volume = 1;
+          void videoRef.current.play().catch(() => {});
+        }
+      } else if (videoRef.current) {
+        videoRef.current.muted = true;
+        videoRef.current.volume = 0;
+      }
+      return nextMuted;
+    });
+  }, [ensureAudioContext, useRealVideo]);
 
   const handleTouchStart = (e: TouchEvent<HTMLDivElement>) => {
     touchStartYRef.current = e.touches[0]?.clientY ?? null;
@@ -463,7 +495,6 @@ export function VerticalPlayer({
     const endY = e.changedTouches[0]?.clientY ?? touchStartYRef.current;
     const deltaY = touchStartYRef.current - endY;
     touchStartYRef.current = null;
-    // Swipe up (>60px) -> Next episode; Swipe down (<-60px) -> Previous episode
     if (deltaY > 60 && hasNext) {
       onNextEpisode();
     } else if (deltaY < -60 && hasPrev) {
@@ -511,7 +542,6 @@ export function VerticalPlayer({
     return () => document.removeEventListener('fullscreenchange', handleFsChange);
   }, []);
 
-  // Keyboard shortcuts for player navigation
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -550,7 +580,6 @@ export function VerticalPlayer({
       ref={stageRef}
       className="relative flex h-full w-full flex-col items-center justify-center bg-black"
     >
-      {/* 9:16 Vertical Video Viewport (supports vertical touch swipe between episodes) */}
       <div
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
@@ -593,6 +622,9 @@ export function VerticalPlayer({
               playsInline
               muted={isMuted}
               onClick={togglePlay}
+              onVolumeChange={(e) => {
+                setIsMuted(e.currentTarget.muted || e.currentTarget.volume === 0);
+              }}
               onLoadedMetadata={(e) => {
                 const dur = e.currentTarget.duration;
                 if (Number.isFinite(dur) && dur > 0) {
@@ -710,9 +742,8 @@ export function VerticalPlayer({
           </div>
         )}
 
-        {/* DramaBox-style Vertical Side Action Rail (Positioned cleanly on left edge in RTL) */}
+        {/* Vertical Side Action Rail */}
         <div className="absolute bottom-36 left-3 z-20 flex flex-col items-center gap-3">
-          {/* Quick vertical episode step up/down */}
           <button
             type="button"
             onClick={onPrevEpisode}
@@ -737,7 +768,6 @@ export function VerticalPlayer({
 
           <div className="h-px w-6 bg-white/15" aria-hidden="true" />
 
-          {/* Like */}
           <button
             type="button"
             onClick={onToggleLike}
@@ -754,7 +784,6 @@ export function VerticalPlayer({
             <span className="text-[11px] font-medium tabular-nums text-zinc-200">{likeCount}</span>
           </button>
 
-          {/* Save to My List */}
           <button
             type="button"
             onClick={onToggleSave}
@@ -776,7 +805,7 @@ export function VerticalPlayer({
           {/* Sound Toggle */}
           <button
             type="button"
-            onClick={() => setIsMuted((m) => !m)}
+            onClick={handleToggleMute}
             aria-label={isMuted ? 'تشغيل الصوت' : 'كتم الصوت'}
             className="flex h-11 w-11 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm transition-colors hover:bg-black/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
           >
@@ -800,7 +829,6 @@ export function VerticalPlayer({
 
         {/* Bottom Dialogue Subtitles + Scrubber + Episode Navigation Dock */}
         <div className="absolute inset-x-0 bottom-0 z-20 flex flex-col gap-3 px-4 pb-4 pt-10">
-          {/* Synchronized Arabic Dialogue Subtitle */}
           {activeSubtitle && (
             <div className="pointer-events-none pl-14">
               <div className="rounded-xl bg-black/65 px-3.5 py-2.5 backdrop-blur-sm border border-white/10">
@@ -812,7 +840,6 @@ export function VerticalPlayer({
             </div>
           )}
 
-          {/* Seek Scrubber + Play/Pause + Time */}
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -851,7 +878,6 @@ export function VerticalPlayer({
             </span>
           </div>
 
-          {/* Explicit Episode Navigation Bar */}
           <div className="flex items-center justify-between gap-2 border-t border-white/10 pt-2.5">
             <button
               type="button"
