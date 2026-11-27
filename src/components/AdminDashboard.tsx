@@ -36,7 +36,7 @@ interface AdminDashboardProps {
 }
 
 const POSTER_PRESETS = [
-  { label: 'تشويق ليلي', url: '/src/assets/images/poster_heir_shadow_1795779165710.jpg' },
+  { label: 'تشويق  ليلي', url: '/src/assets/images/poster_heir_shadow_1795779165710.jpg' },
   { label: 'رومانسي عصري', url: '/src/assets/images/poster_year_contract_1795779166394.jpg' },
   { label: 'غموض وقطار', url: '/src/assets/images/poster_last_train_1795779167208.jpg' },
   { label: 'دراما شركات', url: '/src/assets/images/poster_fortieth_floor_1795779167591.jpg' },
