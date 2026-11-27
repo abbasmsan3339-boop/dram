@@ -1,0 +1,6 @@
+{
+  "name": "ومضة دراما",
+  "description": "منصة لمشاهدة المسلسلات القصيرة العمودية بأسلوب سينمائي سريع الإيقاع مع مشغل فيديو عمودي وقائمة حلقات تفاعلية.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,296 @@
+{
+  "entities": {
+    "Series": {
+      "title": "Series",
+      "description": "A vertical short-drama series in the public catalog.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Display title of the drama series"
+        },
+        "synopsis": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1200,
+          "description": "Story summary of the series"
+        },
+        "genreKey": {
+          "type": "string",
+          "enum": ["thriller", "romance", "mystery", "social", "period", "action"],
+          "description": "Normalized genre key"
+        },
+        "genreLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Arabic genre label"
+        },
+        "posterUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "Vertical 3:4 poster image URL"
+        },
+        "director": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100,
+          "description": "Director name"
+        },
+        "cast": {
+          "type": "array",
+          "description": "Lead cast names (up to 10)"
+        },
+        "year": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 10
+        },
+        "rating": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10
+        },
+        "viewsLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "episodeCount": {
+          "type": "number"
+        },
+        "likesCount": {
+          "type": "number"
+        },
+        "createdBy": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["title", "genreKey", "genreLabel", "posterUrl", "episodeCount", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Episode": {
+      "title": "Episode",
+      "description": "An individual vertical episode inside a series.",
+      "type": "object",
+      "properties": {
+        "seriesId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "number": {
+          "type": "number"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "synopsis": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 800
+        },
+        "durationSec": {
+          "type": "number"
+        },
+        "videoUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "isLocked": {
+          "type": "boolean"
+        },
+        "atmosphere": {
+          "type": "string",
+          "enum": ["rain", "golden", "noir", "glass", "twilight", "mist"]
+        },
+        "tintHex": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 10
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["seriesId", "number", "title", "durationSec", "isLocked", "createdAt", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile containing display name, email, and avatar.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "photoURL": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "UserFavorite": {
+      "title": "UserFavorite",
+      "description": "A user's bookmarked favorite series.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "seriesId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "seriesTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "posterUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "seriesId", "seriesTitle", "addedAt"]
+    },
+    "WatchHistoryItem": {
+      "title": "WatchHistoryItem",
+      "description": "Tracks user's last watched episode and timestamp per series.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "seriesId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "seriesTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "posterUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "episodeNumber": {
+          "type": "number"
+        },
+        "episodeTitle": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "currentSec": {
+          "type": "number"
+        },
+        "watchedEpisodes": {
+          "type": "array"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "seriesId", "seriesTitle", "episodeNumber", "currentSec", "watchedEpisodes", "updatedAt"]
+    },
+    "UserLike": {
+      "title": "UserLike",
+      "description": "Tracks whether a user liked a series.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "seriesId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "seriesId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/series/{seriesId}": {
+      "schema": { "$ref": "#/entities/Series" },
+      "description": "Public short-drama catalog managed by verified administrators."
+    },
+    "/series/{seriesId}/episodes/{episodeId}": {
+      "schema": { "$ref": "#/entities/Episode" },
+      "description": "Episodes belonging to a specific drama series."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile documents accessible only by the owner or admin."
+    },
+    "/users/{userId}/favorites/{seriesId}": {
+      "schema": { "$ref": "#/entities/UserFavorite" },
+      "description": "Series saved in the user's favorites list."
+    },
+    "/users/{userId}/history/{seriesId}": {
+      "schema": { "$ref": "#/entities/WatchHistoryItem" },
+      "description": "Per-series watch history and resume timestamps for the user."
+    },
+    "/users/{userId}/likes/{seriesId}": {
+      "schema": { "$ref": "#/entities/UserLike" },
+      "description": "Series liked by the user."
+    }
+  }
+}
